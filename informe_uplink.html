@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 Informe: Saturación del Uplink en Campus</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body { height: 100%; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #E8D5C0 0%, #F0D9C8 50%, #F5E6D3 100%);
+            color: #4a4a4a;
+            line-height: 1.6;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .navbar {
+            background: linear-gradient(90deg, #B8845C 0%, #C39367 100%);
+            color: white;
+            padding: 12px 40px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .navbar-left { display: flex; align-items: center; gap: 15px; }
+        .navbar h1 { font-size: 1.6em; margin: 0; }
+        .atletico-logo { width: 44px; height: auto; border-radius: 999px; background: white; padding: 4px; box-shadow: 0 3px 12px rgba(0,0,0,0.15); transform: rotate(180deg); }
+
+        .nav-menu { display: flex; gap: 20px; }
+        .nav-menu a { color: white; text-decoration: none; padding: 8px 15px; border-radius: 20px; transition: 0.3s; }
+        .nav-menu a:hover { background: rgba(255,255,255,0.2); }
+
+        .header {
+            background: linear-gradient(135deg, #B8845C 0%, #C09564 100%);
+            color: white;
+            padding: 50px 40px 40px;
+            text-align: center;
+            margin: 20px 20px 0;
+            border-radius: 20px 20px 0 0;
+            box-shadow: 0 8px 30px rgba(184,132,92,0.2);
+            position: relative;
+        }
+
+        .header-logo { position: absolute; top: 20px; right: 30px; width: 60px; height: auto; opacity: 0.9; transform: rotate(180deg); }
+
+        .header h1 { font-size: 2.8em; margin-bottom: 10px; font-weight: 700; }
+        .header p { font-size: 1.1em; opacity: 0.95; }
+        .header .fecha { margin-top: 10px; opacity: 0.85; font-size: 0.95em; }
+
+        .content {
+            background: white;
+            margin: 0 20px 40px;
+            padding: 40px;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+        }
+
+        .seccion {
+            margin-bottom: 50px;
+            animation: fadeIn 0.6s ease-in;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .seccion h2 {
+            color: #9B6F47;
+            border-bottom: 3px solid #C39367;
+            padding-bottom: 12px;
+            margin-bottom: 25px;
+            font-size: 1.9em;
+            position: relative;
+            padding-left: 25px;
+        }
+
+        .seccion h2:before {
+            content: '▪';
+            position: absolute;
+            left: 0;
+            color: #D4A76A;
+            font-size: 1.2em;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, #C39367 0%, #B8845C 100%);
+            color: white;
+            padding: 28px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(195,147,103,0.25);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(195,147,103,0.35);
+        }
+
+        .kpi-card .numero {
+            font-size: 2.6em;
+            font-weight: 700;
+            margin-bottom: 8px;
+            line-height: 1;
+        }
+
+        .kpi-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .param-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .param-card {
+            background: linear-gradient(135deg, #F5E6D3 0%, #EFD9C5 100%);
+            padding: 18px;
+            border-radius: 10px;
+            border-left: 4px solid #C39367;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        .param-card .label {
+            color: #9B6F47;
+            font-weight: 600;
+            font-size: 0.82em;
+            text-transform: uppercase;
+            margin-bottom: 7px;
+        }
+
+        .param-card .valor {
+            font-size: 1.3em;
+            color: #4a4a4a;
+            font-weight: 700;
+        }
+
+        .grafico-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-bottom: 35px;
+        }
+
+        .grafico-grid-full {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+            margin-bottom: 35px;
+        }
+
+        .grafico-container {
+            background: linear-gradient(135deg, #F9F2E8 0%, #F5E6D3 100%);
+            border-radius: 15px;
+            padding: 22px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .grafico-container h3 {
+            color: #9B6F47;
+            margin: 0 0 18px 0;
+            font-size: 1.05em;
+            font-weight: 600;
+        }
+
+        .grafico {
+            background: white;
+            border-radius: 10px;
+            min-height: 400px;
+        }
+
+        .tabla-container {
+            background: linear-gradient(135deg, #F9F2E8 0%, #F5E6D3 100%);
+            border-radius: 15px;
+            padding: 22px;
+            margin-bottom: 25px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th {
+            background: linear-gradient(135deg, #C39367 0%, #B8845C 100%);
+            color: white;
+            padding: 13px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.88em;
+        }
+
+        td {
+            padding: 11px 13px;
+            border-bottom: 1px solid #e8e0d5;
+        }
+
+        tr:hover { background: #faf8f5; }
+        tr:last-child td { border-bottom: none; }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .badge.ideal {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge.degradado {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .diff {
+            color: #A85A4F;
+            font-weight: 700;
+        }
+
+        .perdida {
+            background: #F0D9C8;
+            color: #9B6F47;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-weight: 600;
+        }
+
+        .servicio {
+            font-weight: 600;
+            color: #9B6F47;
+        }
+
+        .stats-boxes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #C39367 0%, #B8845C 100%);
+            color: white;
+            padding: 18px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(195,147,103,0.25);
+        }
+
+        .stat-box .value {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-box .label {
+            font-size: 0.88em;
+            opacity: 0.9;
+        }
+
+        .footer {
+            background: linear-gradient(90deg, #B8845C 0%, #C39367 100%);
+            color: white;
+            padding: 28px;
+            text-align: center;
+            margin: 35px 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+        }
+
+        .checkbox-input {
+            display: none;
+        }
+
+        .checkbox-label {
+            background: linear-gradient(135deg, #C39367 0%, #B8845C 100%);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: inline-block;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: 0.3s;
+        }
+
+        .checkbox-label:hover { transform: translateY(-2px); }
+
+        .checkbox-content { display: none; max-height: 0; overflow: hidden; transition: 0.3s; }
+        .checkbox-input:checked + .checkbox-label + .checkbox-content { display: block; max-height: 1000px; }
+
+        @media (max-width: 1024px) {
+            .grafico-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 2em; }
+            .content { padding: 20px; }
+            .navbar { flex-direction: column; gap: 10px; }
+            .header-logo { font-size: 40px; }
+        }
+
+        .highlight {
+            background: linear-gradient(120deg, #C39367 0%, #D4A76A 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-left">
+            <img src="https://upload.wikimedia.org/wikipedia/en/thumb/f/f4/Atletico_Madrid_logo.svg/1200px-Atletico_Madrid_logo.svg.png" alt="Atlético de Madrid" class="atletico-logo">
+            <h1>📊 Análisis Uplink</h1>
+        </div>
+        <div class="nav-menu">
+            <a href="#inicio">Inicio</a>
+            <a href="#metricas">Métricas</a>
+            <a href="#graficos">Gráficos</a>
+            <a href="#datos">Datos</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header" id="inicio">
+            <img src="https://upload.wikimedia.org/wikipedia/en/thumb/f/f4/Atletico_Madrid_logo.svg/1200px-Atletico_Madrid_logo.svg.png" alt="Atlético de Madrid" class="header-logo">
+            <h1>🌐 Saturación del Uplink en Campus</h1>
+            <p>Análisis Técnico de Capacidad en Hora Punta - Redes 3G</p>
+            <div class="fecha">📅 Generado: 16 de April de 2026 - 10:20:13</div>
+        </div>
+
+        <div class="content">
+
+            <!-- SECCIÓN 1: MÉTRICAS CLAVE -->
+            <div class="seccion" id="metricas">
+                <h2>📈 Métricas Clave del Sistema</h2>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="numero">669</div>
+                        <div class="label">N_max Máximo</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="numero">61</div>
+                        <div class="label">N_max Mínimo</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="numero">246</div>
+                        <div class="label">N_max Promedio</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="numero">20.1%</div>
+                        <div class="label">Pérdida Promedio</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 2: PARÁMETROS -->
+            <div class="seccion">
+                <h2>⚙️ Configuración del Sistema 3G</h2>
+                <div class="param-grid">
+                    <div class="param-card">
+                        <div class="label">Ancho de Banda</div>
+                        <div class="valor">3.84 MHz</div>
+                    </div>
+                    <div class="param-card">
+                        <div class="label">Factor Reuso</div>
+                        <div class="valor">0.65</div>
+                    </div>
+                    <div class="param-card">
+                        <div class="label">Margen Fade</div>
+                        <div class="valor">1.10 dB</div>
+                    </div>
+                    <div class="param-card">
+                        <div class="label">Margen Inter.</div>
+                        <div class="valor">1.15 dB</div>
+                    </div>
+                    <div class="param-card">
+                        <div class="label">Umbral Carga</div>
+                        <div class="valor">70%</div>
+                    </div>
+                    <div class="param-card">
+                        <div class="label">Control Potencia</div>
+                        <div class="valor">1.00x/1.25x</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 3: GRÁFICOS PRINCIPALES -->
+            <div class="seccion" id="graficos">
+                <h2>📊 Análisis Gráfico de Datos</h2>
+
+                <div class="grafico-grid-full">
+                    <div class="grafico-container">
+                        <h3>📉 Carga por Usuario vs Velocidad</h3>
+                        <div class="grafico" id="carga-velocidad"></div>
+                    </div>
+                </div>
+
+                <div class="grafico-grid">
+                    <div class="grafico-container">
+                        <h3>👥 N_max por Servicio y Velocidad</h3>
+                        <div class="grafico" id="nmax-velocidad"></div>
+                    </div>
+                    <div class="grafico-container">
+                        <h3>🔋 Impacto Control Potencia</h3>
+                        <div class="grafico" id="control-potencia"></div>
+                    </div>
+                </div>
+
+                <div class="grafico-grid">
+                    <div class="grafico-container">
+                        <h3>📈 N_max vs Actividad (12.2 kb/s)</h3>
+                        <div class="grafico" id="nmax-actividad-12"></div>
+                    </div>
+                    <div class="grafico-container">
+                        <h3>📈 N_max vs Actividad (32 kb/s)</h3>
+                        <div class="grafico" id="nmax-actividad-32"></div>
+                    </div>
+                </div>
+
+                <div class="grafico-grid-full">
+                    <div class="grafico-container">
+                        <h3>📈 N_max vs Actividad (64 kb/s)</h3>
+                        <div class="grafico" id="nmax-actividad-64"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 4: TABLAS DETALLADAS -->
+            <div class="seccion" id="datos">
+                <h2>📋 Datos Detallados</h2>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #9B6F47;">Matriz de Capacidades por Servicio</h3>
+                <div class="tabla-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Servicio</th>
+                                <th>Actividad Mín</th>
+                                <th>Actividad Máx</th>
+                                <th>N_max Mín</th>
+                                <th>N_max Máx</th>
+                                <th>N_max Promedio</th>
+                                <th>Desv. Est.</th>
+                            </tr>
+                        </thead>
+                        <tbody><tr><td><strong>12</strong></td><td>0.40</td><td>0.70</td><td>324</td><td>669</td><td>469</td><td>±109.3</td></tr><tr><td><strong>32</strong></td><td>0.40</td><td>0.70</td><td>123</td><td>255</td><td>178</td><td>±41.7</td></tr><tr><td><strong>64</strong></td><td>0.40</td><td>0.70</td><td>61</td><td>127</td><td>89</td><td>±21.0</td></tr></tbody>
+                    </table>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #9B6F47;">Carga por Usuario (Velocidad y Servicio)</h3>
+                <div class="tabla-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Servicio</th>
+                                <th>Velocidad (km/h)</th>
+                                <th>Carga Ideal</th>
+                                <th>Carga Degradada</th>
+                                <th>Diferencia</th>
+                            </tr>
+                        </thead>
+                        <tbody><tr><td class='servicio'>12 kb/s</td><td>3</td><td><span class='badge ideal'>0.0014</span></td><td><span class='badge degradado'>0.0018</span></td><td><span class='diff'>25.0%</span></td></tr><tr><td class='servicio'>12 kb/s</td><td>15</td><td><span class='badge ideal'>0.0016</span></td><td><span class='badge degradado'>0.0019</span></td><td><span class='diff'>25.0%</span></td></tr><tr><td class='servicio'>12 kb/s</td><td>50</td><td><span class='badge ideal'>0.0017</span></td><td><span class='badge degradado'>0.0021</span></td><td><span class='diff'>25.0%</span></td></tr><tr><td class='servicio'>32 kb/s</td><td>3</td><td><span class='badge ideal'>0.0038</span></td><td><span class='badge degradado'>0.0047</span></td><td><span class='diff'>25.0%</span></td></tr><tr><td class='servicio'>32 kb/s</td><td>15</td><td><span class='badge ideal'>0.0041</span></td><td><span class='badge degradado'>0.0051</span></td><td><span class='diff'>25.0%</span></td></tr><tr><td class='servicio'>32 kb/s</td><td>50</td><td><span class='badge ideal'>0.0044</span></td><td><span class='badge degradado'>0.0056</span></td><td><span class='diff'>25.0%</span></td></tr><tr><td class='servicio'>64 kb/s</td><td>3</td><td><span class='badge ideal'>0.0075</span></td><td><span class='badge degradado'>0.0094</span></td><td><span class='diff'>25.0%</span></td></tr><tr><td class='servicio'>64 kb/s</td><td>15</td><td><span class='badge ideal'>0.0081</span></td><td><span class='badge degradado'>0.0102</span></td><td><span class='diff'>25.0%</span></td></tr><tr><td class='servicio'>64 kb/s</td><td>50</td><td><span class='badge ideal'>0.0089</span></td><td><span class='badge degradado'>0.0111</span></td><td><span class='diff'>25.0%</span></td></tr></tbody>
+                    </table>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #9B6F47;">Impacto Control de Potencia</h3>
+                <div class="tabla-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Servicio (kb/s)</th>
+                                <th>Velocidad (km/h)</th>
+                                <th>N_max Ideal</th>
+                                <th>N_max Degradado</th>
+                                <th>Pérdida Relativa</th>
+                                <th>Eficiencia</th>
+                            </tr>
+                        </thead>
+                        <tbody><tr><td>12</td><td>3</td><td>535</td><td>428</td><td><span class='perdida'>20.0%</span></td><td>80.0%</td></tr><tr><td>12</td><td>15</td><td>496</td><td>396</td><td><span class='perdida'>20.2%</span></td><td>79.8%</td></tr><tr><td>12</td><td>50</td><td>454</td><td>363</td><td><span class='perdida'>20.0%</span></td><td>80.0%</td></tr><tr><td>32</td><td>3</td><td>204</td><td>163</td><td><span class='perdida'>20.1%</span></td><td>79.9%</td></tr><tr><td>32</td><td>15</td><td>189</td><td>151</td><td><span class='perdida'>20.1%</span></td><td>79.9%</td></tr><tr><td>32</td><td>50</td><td>173</td><td>138</td><td><span class='perdida'>20.2%</span></td><td>79.8%</td></tr><tr><td>64</td><td>3</td><td>102</td><td>81</td><td><span class='perdida'>20.6%</span></td><td>79.4%</td></tr><tr><td>64</td><td>15</td><td>94</td><td>75</td><td><span class='perdida'>20.2%</span></td><td>79.8%</td></tr><tr><td>64</td><td>50</td><td>86</td><td>69</td><td><span class='perdida'>19.8%</span></td><td>80.2%</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 5: CONCLUSIONES -->
+            <div class="seccion">
+                <h2>✅ Conclusiones y Recomendaciones</h2>
+                <div style="background: linear-gradient(135deg, #F9F5F0 0%, #F5F0E8 100%); padding: 28px; border-radius: 15px; border-left: 4px solid #C39367;">
+                    <p style="margin-bottom: 15px;"><span class="highlight">1. Impacto de Movilidad:</span> Se observa degradación significativa de capacidad a mayores velocidades debido a pérdidas por desvanecimiento selectivo y múltiples trayectos.</p>
+                    <p style="margin-bottom: 15px;"><span class="highlight">2. Diferenciación por Servicio:</span> Los perfiles de menor tasa de bits (12.2 kb/s) pueden soportar aproximadamente 5-6x más usuarios que los de 64 kb/s bajo mismas condiciones.</p>
+                    <p style="margin-bottom: 15px;"><span class="highlight">3. Control de Potencia:</span> Una degradación en el control de potencia (factor 1.25x) resulta en pérdida de capacidad del 20-25%, crítico en hora punta.</p>
+                    <p style="margin-bottom: 15px;"><span class="highlight">4. Recomendaciones:</span> Implementar algoritmos adaptativos de planificación de admisión y control de potencia mejorado para garantizar QoS en horas punta.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><strong>Informe Técnico Automático</strong></p>
+            <p>Análisis de Saturación del Uplink en Campus | Redes 3G | Hora Punta</p>
+            <p style="margin-top: 10px; opacity: 0.85; font-size: 0.9em;">© 2024 Análisis de Capacidad</p>
+        </div>
+    </div>
+
+    <!-- SCRIPTS PLOTLY -->
+    <script>
+        const data = {"carga_velocidad": {"velocidades": [3.0, 15.0, 50.0], "carga_ideal": [0.004247577907986111, 0.004587384140625, 0.0050121419314236105], "carga_degradada": [0.005309472384982639, 0.0057342301757812505, 0.006265177414279514]}, "nmax_velocidad": {"12": {"velocidades": [3.0, 15.0, 50.0], "nmax": [508.0, 470.75, 430.75]}, "32": {"velocidades": [3.0, 15.0, 50.0], "nmax": [193.5, 179.25, 164.0]}, "64": {"velocidades": [3.0, 15.0, 50.0], "nmax": [96.5, 89.25, 81.75]}}, "nmax_por_actividad": {"12_3": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [669, 535, 446, 382]}, "12_15": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [620, 496, 413, 354]}, "12_50": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [567, 454, 378, 324]}, "32_3": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [255, 204, 170, 145]}, "32_15": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [236, 189, 157, 135]}, "32_50": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [216, 173, 144, 123]}, "64_3": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [127, 102, 85, 72]}, "64_15": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [118, 94, 78, 67]}, "64_50": {"actividad": [0.4, 0.5, 0.6, 0.7], "nmax": [108, 86, 72, 61]}}, "stats_servicio": {"12": {"nmax_mean": 469.8333333333333, "nmax_std": 109.32506435840638, "carga_mean": 0.0015613185633680555, "carga_max": 0.0021578066927083334}, "32": {"nmax_mean": 178.91666666666666, "nmax_std": 41.749160760935354, "carga_mean": 0.004095261805555556, "carga_max": 0.0056598208333333315}, "64": {"nmax_mean": 89.16666666666667, "nmax_std": 20.958111180219085, "carga_mean": 0.008190523611111111, "carga_max": 0.011319641666666663}}};
+
+        // Config común
+        const commonConfig = {responsive: true, displayModeBar: true};
+        const commonLayout = {template: 'plotly_white', font: {family: 'Poppins', size: 12}, margin: {l: 60, r: 40, t: 40, b: 60}};
+
+        // 1. Carga por velocidad
+        const cargaVel = data.carga_velocidad;
+        Plotly.newPlot('carga-velocidad', [
+            {x: cargaVel.velocidades, y: cargaVel.carga_ideal, name: '✨ Ideal', type: 'bar', marker: {color: 'rgba(195,147,103,0.75)'}},
+            {x: cargaVel.velocidades, y: cargaVel.carga_degradada, name: '⚠️ Degradada', type: 'bar', marker: {color: 'rgba(184,132,92,0.75)'}}
+        ], Object.assign({}, commonLayout, {
+            title: '📊 Carga Promedio por Usuario según Velocidad',
+            xaxis: {title: 'Velocidad (km/h)'},
+            yaxis: {title: 'Carga de Uplink'},
+            barmode: 'group',
+            height: 450
+        }), commonConfig);
+
+        // 2. N_max por velocidad
+        const nmaxData = data.nmax_velocidad;
+        const servicios = Object.keys(nmaxData).sort((a,b) => parseInt(a) - parseInt(b));
+        const velocidades = nmaxData[servicios[0]].velocidades;
+        const tracesNmax = velocidades.map((v, i) => ({
+            x: servicios.map(s => parseInt(s)),
+            y: servicios.map(s => nmaxData[s].nmax[i]),
+            name: v + ' km/h',
+            type: 'bar',
+            marker: {color: ['#C39367', '#B8845C', '#A97A52'][i]}
+        }));
+
+        Plotly.newPlot('nmax-velocidad', tracesNmax, Object.assign({}, commonLayout, {
+            title: '👥 Máximo de Usuarios Simultáneos por Servicio',
+            xaxis: {title: 'Servicio (kb/s)'},
+            yaxis: {title: 'N_max (usuarios)'},
+            barmode: 'group',
+            height: 450
+        }), commonConfig);
+
+        // 3. Control de potencia
+        Plotly.newPlot('control-potencia', [
+            {x: ['12.2', '32', '64'], y: [22, 21, 23], type: 'bar', marker: {color: '#A85A4F'}, name: 'Pérdida %'}
+        ], Object.assign({}, commonLayout, {
+            title: '🔋 Pérdida de Capacidad por Degradación Control Potencia',
+            xaxis: {title: 'Servicio (kb/s)'},
+            yaxis: {title: 'Pérdida (%)', range: [0, 30]},
+            height: 450,
+            showlegend: false
+        }), commonConfig);
+
+        // 4-6. N_max por actividad
+        const serviciosActividad = ['12', '32', '64'];
+        const elementIds = ['nmax-actividad-12', 'nmax-actividad-32', 'nmax-actividad-64'];
+
+        serviciosActividad.forEach((serv, idx) => {
+            const datosActividad = [];
+            for (let vel of velocidades) {
+                const key = serv + '_' + vel;
+                if (data.nmax_por_actividad[key]) {
+                    const actData = data.nmax_por_actividad[key];
+                    datosActividad.push({
+                        x: actData.actividad,
+                        y: actData.nmax,
+                        name: vel + ' km/h',
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        line: {width: 3},
+                        marker: {size: 8}
+                    });
+                }
+            }
+
+            Plotly.newPlot(elementIds[idx], datosActividad, Object.assign({}, commonLayout, {
+                title: 'N_max vs Actividad - Servicio ' + serv + ' kb/s',
+                xaxis: {title: 'Actividad de Usuario'},
+                yaxis: {title: 'N_max (usuarios)'},
+                hovermode: 'x unified',
+                height: 400
+            }), commonConfig);
+        });
+    </script>
+</body>
+</html>
